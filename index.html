@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guide Listings — PDF Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f4f1; --card: #ffffff; --ink: #2b2622; --muted: #8a8079;
+    --line: #e7e2dc; --accent: #d6694f; --ok: #4c9a6a; --todo: #d9d3cc;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    padding: 28px 32px 18px; border-bottom: 1px solid var(--line);
+    background: var(--card); position: sticky; top: 0; z-index: 5;
+  }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .stats { display: flex; gap: 22px; margin-top: 14px; flex-wrap: wrap; }
+  .stat b { font-size: 20px; } .stat span { color: var(--muted); font-size: 12px; display:block; }
+  .controls { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; align-items:center; }
+  .controls input, .controls select {
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; background: #fff; color: var(--ink);
+  }
+  .controls input { flex: 1; min-width: 180px; }
+  main { padding: 24px 32px 60px; }
+  .cat { margin-bottom: 40px; }
+  .cat h2 { font-size: 16px; margin: 0 0 14px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size: 11px; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; }
+  .grid {
+    display: grid; gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; cursor: pointer; box-shadow: var(--shadow);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.10), 0 18px 40px rgba(0,0,0,.08); }
+  .thumb { aspect-ratio: 2/3; background: #eee; width: 100%; object-fit: cover; display:block; }
+  .nocover {
+    aspect-ratio: 2/3; display:flex; align-items:center; justify-content:center;
+    background: repeating-linear-gradient(45deg,#f0ece7,#f0ece7 10px,#ece7e1 10px,#ece7e1 20px);
+    color: var(--muted); font-size: 12px; text-align:center; padding: 12px;
+  }
+  .card .body { padding: 12px 14px 14px; }
+  .card .title { font-weight: 600; font-size: 14px; line-height: 1.35; }
+  .card .tag { color: var(--accent); font-size: 11px; letter-spacing:.06em; text-transform:uppercase; margin-top:4px; }
+  .steps { display:flex; gap:6px; margin-top:12px; }
+  .step {
+    flex:1; height:6px; border-radius:3px; background: var(--todo);
+  }
+  .step.done { background: var(--ok); }
+  .steplabels { display:flex; gap:6px; margin-top:5px; }
+  .steplabels span { flex:1; font-size:9px; color:var(--muted); text-align:center; text-transform:uppercase; letter-spacing:.04em; }
+  /* modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(20,16,12,.55);
+    display:none; align-items:center; justify-content:center; padding: 24px; z-index: 50;
+  }
+  .overlay.open { display:flex; }
+  .modal {
+    background: var(--card); border-radius: 14px; max-width: 880px; width: 100%;
+    max-height: 88vh; overflow:auto; display:grid; grid-template-columns: 300px 1fr;
+  }
+  .modal img { width: 300px; aspect-ratio:2/3; object-fit: cover; height:auto;
+    align-self:start; position:sticky; top:0; }
+  .modal .detail { padding: 24px 26px; }
+  .modal h3 { margin: 0 0 2px; font-size: 20px; }
+  .modal .mtag { color: var(--accent); font-size: 12px; letter-spacing:.06em; text-transform:uppercase; }
+  .row { margin-top: 16px; }
+  .row .k { font-size: 11px; text-transform: uppercase; letter-spacing:.05em; color: var(--muted); margin-bottom:3px; }
+  .row .v { font-size: 14px; }
+  .prompt { background: var(--bg); border:1px solid var(--line); border-radius:8px;
+    padding: 12px 14px; font-size: 13px; line-height:1.55; white-space: pre-wrap; }
+  .adslider-wrap { position:relative; margin-top:8px; }
+  .adslider { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory;
+    scroll-behavior:smooth; padding-bottom:8px; }
+  .adslider::-webkit-scrollbar { height:8px; }
+  .adslider::-webkit-scrollbar-thumb { background:var(--line); border-radius:4px; }
+  .adslide { flex:0 0 auto; scroll-snap-align:center; text-align:center; }
+  .adslide img { height:340px; width:auto; max-width:100%; object-fit:contain;
+    background:#faf8f6; border:1px solid var(--line); border-radius:8px; display:block; }
+  .adslide .cap { font-size:11px; color:var(--muted); margin-top:5px; }
+  .adnav { position:absolute; top:140px; z-index:2; border:none; cursor:pointer;
+    background:rgba(20,16,12,.6); color:#fff; width:34px; height:34px; border-radius:50%;
+    font-size:18px; line-height:1; display:flex; align-items:center; justify-content:center; }
+  .adnav:hover { background:rgba(20,16,12,.85); }
+  .adnav.prev { left:4px; } .adnav.next { right:4px; }
+  .close { position: sticky; top: 0; float:right; cursor:pointer; border:none;
+    background:none; font-size: 24px; color: var(--muted); line-height:1; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; }
+  .badge.done { background:#e4f1ea; color:var(--ok); }
+  .badge.todo { background:#f3eee9; color:var(--muted); }
+  @media (max-width: 640px){ .modal{grid-template-columns:1fr;} .modal img{width:100%;height:auto;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Guide Listings — PDF Dashboard</h1>
+  <div class="sub" id="generated">Loading…</div>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input id="search" placeholder="Search titles, pain points…" />
+    <select id="catFilter"><option value="">All categories</option></select>
+    <select id="stepFilter">
+      <option value="">Any status</option>
+      <option value="cover">Has cover</option>
+      <option value="nocover">Missing cover</option>
+      <option value="marketing">Has marketing</option>
+      <option value="nomarketing">Missing marketing</option>
+      <option value="incomplete">Incomplete (any step missing)</option>
+    </select>
+  </div>
+</header>
+<main id="main">Loading manifest…</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const STEP_KEYS = [
+  ["painPoint","Pain"],
+  ["title","Title"],
+  ["prompt","Prompt"],
+  ["cover","Cover"],
+  ["marketing","Mktg"],
+];
+let DATA = null;
+
+function esc(s){ return (s||"").replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+
+function stepStrip(steps){
+  const bars = STEP_KEYS.map(([k])=>`<div class="step ${steps[k]?'done':''}"></div>`).join("");
+  const labels = STEP_KEYS.map(([,l])=>`<span>${l}</span>`).join("");
+  return `<div class="steps">${bars}</div><div class="steplabels">${labels}</div>`;
+}
+
+function cardHTML(cat, p){
+  const cover = p.cover
+    ? `<img class="thumb" loading="lazy" src="${esc(p.cover)}" alt="">`
+    : `<div class="nocover">No cover yet</div>`;
+  const tag = p.fields["Promise tag"] ? `<div class="tag">${esc(p.fields["Promise tag"])}</div>` : "";
+  return `<div class="card" data-cat="${esc(cat.slug)}" data-pdf="${esc(p.slug)}">
+    ${cover}
+    <div class="body">
+      <div class="title">${esc(p.title)}</div>
+      ${tag}
+      ${stepStrip(p.steps)}
+    </div>
+  </div>`;
+}
+
+function render(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const catF = document.getElementById("catFilter").value;
+  const stepF = document.getElementById("stepFilter").value;
+  const main = document.getElementById("main");
+  main.innerHTML = "";
+  let shown = 0;
+  DATA.categories.forEach(cat=>{
+    if (catF && cat.slug !== catF) return;
+    const pdfs = cat.pdfs.filter(p=>{
+      const hay = (p.title+" "+(p.fields["Pain point"]||"")).toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      if (stepF==="cover" && !p.steps.cover) return false;
+      if (stepF==="nocover" && p.steps.cover) return false;
+      if (stepF==="marketing" && !p.steps.marketing) return false;
+      if (stepF==="nomarketing" && p.steps.marketing) return false;
+      if (stepF==="incomplete" && Object.values(p.steps).every(Boolean)) return false;
+      return true;
+    });
+    if (!pdfs.length) return;
+    shown += pdfs.length;
+    const sec = document.createElement("section");
+    sec.className = "cat";
+    const done = pdfs.filter(p=>p.steps.cover).length;
+    sec.innerHTML = `<h2>${esc(cat.name)} <span class="pill">${pdfs.length} PDFs · ${done} with cover</span></h2>
+      <div class="grid">${pdfs.map(p=>cardHTML(cat,p)).join("")}</div>`;
+    main.appendChild(sec);
+  });
+  if (!shown) main.innerHTML = `<p style="color:var(--muted)">No PDFs match your filters.</p>`;
+}
+
+function ratioLabel(fn){
+  if (/9x16/.test(fn)) return "9:16 · Story/Reel";
+  if (/4x5/.test(fn))  return "4:5 · Feed";
+  if (/1x1/.test(fn))  return "1:1 · Square";
+  if (/1\.91/.test(fn))return "1.91:1 · Link";
+  return fn;
+}
+function slideAds(dir){
+  const s = document.getElementById("adslider");
+  if (s) s.scrollBy({ left: dir * s.clientWidth * 0.85, behavior: "smooth" });
+}
+function marketingHTML(p){
+  const m = p.marketing || {images:[], copy:""};
+  const n = (m.images||[]).length;
+  if (!n && !m.copy) {
+    return `<div class="row"><div class="k">Marketing</div><div class="v" style="color:var(--muted)">No marketing assets yet</div></div>`;
+  }
+  const slides = (m.images||[]).map(src=>{
+    const fn = src.split("/").pop();
+    return `<div class="adslide"><a href="${esc(src)}" target="_blank">
+      <img src="${esc(src)}" alt="" loading="lazy"></a>
+      <div class="cap">${esc(ratioLabel(fn))}</div></div>`;
+  }).join("");
+  const nav = n>1
+    ? `<button class="adnav prev" onclick="slideAds(-1)">‹</button>
+       <button class="adnav next" onclick="slideAds(1)">›</button>` : "";
+  const slider = n
+    ? `<div class="adslider-wrap">${nav}<div class="adslider" id="adslider">${slides}</div></div>` : "";
+  const copy = m.copy
+    ? `<div class="k" style="margin-top:14px">Ad copy</div><div class="prompt">${esc(m.copy)}</div>` : "";
+  return `<div class="row"><div class="k">Marketing assets (${n} image${n===1?'':'s'})</div>
+    ${slider}${copy}</div>`;
+}
+
+function openModal(catSlug, pdfSlug){
+  const cat = DATA.categories.find(c=>c.slug===catSlug);
+  const p = cat.pdfs.find(x=>x.slug===pdfSlug);
+  const f = p.fields;
+  const fieldRow = (k)=> f[k] ? `<div class="row"><div class="k">${k}</div><div class="v">${esc(f[k])}</div></div>` : "";
+  const badges = STEP_KEYS.map(([k,l])=>`<span class="badge ${p.steps[k]?'done':'todo'}">${l} ${p.steps[k]?'✓':'·'}</span>`).join(" ");
+  const cover = p.cover ? `<img src="${esc(p.cover)}" alt="">` : `<div class="nocover" style="height:100%">No cover yet</div>`;
+  document.getElementById("modal").innerHTML = `
+    ${cover}
+    <div class="detail">
+      <button class="close" onclick="closeModal()">×</button>
+      <h3>${esc(p.title)}</h3>
+      ${f["Promise tag"]?`<div class="mtag">${esc(f["Promise tag"])}</div>`:""}
+      <div class="row">${badges}</div>
+      ${fieldRow("Pain point")}
+      ${fieldRow("Central focus")}
+      ${fieldRow("Empathy byline")}
+      ${fieldRow("Category")}
+      ${p.coverPrompt?`<div class="row"><div class="k">Cover prompt</div><div class="prompt">${esc(p.coverPrompt)}</div></div>`:""}
+      ${marketingHTML(p)}
+      <div class="row"><div class="k">Folder</div><div class="v">categories/${esc(catSlug)}/pdfs/${esc(pdfSlug)}/</div></div>
+    </div>`;
+  document.getElementById("overlay").classList.add("open");
+}
+function closeModal(){ document.getElementById("overlay").classList.remove("open"); }
+
+document.getElementById("main").addEventListener("click", e=>{
+  const card = e.target.closest(".card");
+  if (card) openModal(card.dataset.cat, card.dataset.pdf);
+});
+document.getElementById("overlay").addEventListener("click", e=>{
+  if (e.target.id==="overlay") closeModal();
+});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+["search","catFilter","stepFilter"].forEach(id=>
+  document.getElementById(id).addEventListener("input", render));
+
+fetch("manifest.json?t=" + Date.now()).then(r=>{
+  if(!r.ok) throw new Error("manifest.json not found — run: python3 build-manifest.py");
+  return r.json();
+}).then(data=>{
+  DATA = data;
+  document.getElementById("generated").textContent =
+    `Generated ${data.generated} — refresh with: python3 build-manifest.py`;
+  const t = data.totals;
+  document.getElementById("stats").innerHTML =
+    `<div class="stat"><b>${t.categories}</b><span>Categories</span></div>
+     <div class="stat"><b>${t.pdfs}</b><span>PDFs</span></div>
+     <div class="stat"><b>${t.covers}</b><span>Covers done</span></div>
+     <div class="stat"><b>${t.marketing||0}</b><span>Marketing done</span></div>
+     <div class="stat"><b>${t.pdfs-t.covers}</b><span>Covers to do</span></div>`;
+  const sel = document.getElementById("catFilter");
+  data.categories.forEach(c=>{
+    const o=document.createElement("option"); o.value=c.slug; o.textContent=c.name; sel.appendChild(o);
+  });
+  render();
+}).catch(err=>{
+  document.getElementById("main").innerHTML =
+    `<p style="color:var(--accent)">${esc(err.message)}</p>`;
+});
+</script>
+</body>
+</html>
